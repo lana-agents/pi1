@@ -206,4 +206,120 @@ theorem isIntegral_aeval_laurent {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < 
 
 end Laurent
 
+section Orbicurves
+
+open scoped Classical
+
+/-- **The line** `Spec k[x]` with stabilizers of order `m₁` at the zeros of `P₁`, of order `m₂` at
+the other zeros of `P₂`, and trivial stabilizers elsewhere. -/
+noncomputable def lineOrb (P₁ P₂ : k[X]) (m₁ m₂ : ℕ) (h₁ : P₁ ≠ 0) (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁)
+    (hm₂ : 0 < m₂) : AffOrbicurve k where
+  A := k[X]
+  not_isField := Polynomial.not_isField k
+  mult v := if P₁ ∈ v then m₁ else if P₂ ∈ v then m₂ else 1
+  mult_pos v _ := by split_ifs <;> omega
+  finite_mult := by
+    refine ((finite_setOf_isMaximal_mem h₁).union (finite_setOf_isMaximal_mem h₂)).subset ?_
+    rintro v ⟨hv, hne⟩
+    by_cases a : P₁ ∈ v
+    · exact Or.inl ⟨hv, a⟩
+    · by_cases b : P₂ ∈ v
+      · exact Or.inr ⟨hv, b⟩
+      · simp [a, b] at hne
+
+/-- **The punctured line** `Spec k[t, t⁻¹]` with stabilizers of order `2` at the zeros of `G` and
+trivial stabilizers elsewhere. -/
+noncomputable def gmOrb (G : k[X]) (hG : G ≠ 0) : AffOrbicurve k where
+  A := k[T;T⁻¹]
+  not_isField := laurent_not_isField
+  mult w := if toLaurent G ∈ w then 2 else 1
+  mult_pos w _ := by split_ifs <;> omega
+  finite_mult := by
+    refine (finite_setOf_isMaximal_mem
+      ((map_ne_zero_iff _ Polynomial.toLaurent_injective).2 hG)).subset ?_
+    rintro w ⟨hw, hne⟩
+    by_cases a : toLaurent G ∈ w
+    · exact ⟨hw, a⟩
+    · simp [a] at hne
+
+/-- `k[x] → k[t, t⁻¹]`, `x ↦ J`, is injective when `k[t, t⁻¹]` is integral over it. -/
+lemma aeval_injective_of_isIntegral {J : k[T;T⁻¹]}
+    (hint : (aeval J : k[X] →ₐ[k] k[T;T⁻¹]).toRingHom.IsIntegral) :
+    Function.Injective (aeval J : k[X] →ₐ[k] k[T;T⁻¹]) := by
+  letI : Algebra k[X] k[T;T⁻¹] := (aeval J).toRingHom.toAlgebra
+  obtain ⟨w, hw⟩ := Ideal.exists_maximal k[T;T⁻¹]
+  have hw0 : w ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hw laurent_not_isField
+  obtain ⟨x, hxw, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw0
+  have hlt := Ideal.comap_lt_comap_of_integral_mem_sdiff (R := k[X]) (bot_le : ⊥ ≤ w)
+    ⟨hxw, fun h => hx0 ((Ideal.mem_bot).1 h)⟩ (hint x)
+  have hker : (⊥ : Ideal k[T;T⁻¹]).comap (algebraMap k[X] k[T;T⁻¹]) = ⊥ := by
+    by_contra hne
+    haveI : ((⊥ : Ideal k[T;T⁻¹]).comap (algebraMap k[X] k[T;T⁻¹])).IsPrime :=
+      Ideal.comap_isPrime _ _
+    have hmax := Ideal.IsPrime.isMaximal inferInstance hne
+    have := hmax.eq_of_le (Ideal.comap_ne_top _ hw.ne_top) hlt.le
+    exact hlt.ne this
+  rw [injective_iff_map_eq_zero]
+  intro p hp
+  have : p ∈ (⊥ : Ideal k[T;T⁻¹]).comap (algebraMap k[X] k[T;T⁻¹]) := by
+    rw [Ideal.mem_comap, Ideal.mem_bot]; exact hp
+  rw [hker] at this
+  exact (Ideal.mem_bot).1 this
+
+/-- The multiplicity condition for `x ↦ J = N(t) / tᵃ`, from the condition at the principal
+primes `(p)` of `k[x]`. -/
+lemma gmHom_etale {G P₁ P₂ : k[X]} {m₁ m₂ : ℕ} {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < a)
+    (ha : a < N.natDegree) (hN0 : N.coeff 0 ≠ 0)
+    (H : ∀ w : Ideal k[T;T⁻¹], w.IsMaximal → ∀ p : k[X], Irreducible p →
+      w.comap (aeval (toLaurent N * T (-(a : ℤ)))) = Ideal.span {p} →
+      ordAt w (aeval (toLaurent N * T (-(a : ℤ))) p) * (if toLaurent G ∈ w then 2 else 1) =
+        if P₁ ∈ Ideal.span {p} then m₁ else if P₂ ∈ Ideal.span {p} then m₂ else 1)
+    (w : Ideal k[T;T⁻¹]) (hw : w.IsMaximal) :
+    (letI := (aeval (toLaurent N * T (-(a : ℤ))) : k[X] →ₐ[k] k[T;T⁻¹]).toRingHom.toAlgebra;
+      w.ramificationIdx k[X]) * (if toLaurent G ∈ w then 2 else 1) =
+      if P₁ ∈ w.comap (aeval (toLaurent N * T (-(a : ℤ)))) then m₁
+      else if P₂ ∈ w.comap (aeval (toLaurent N * T (-(a : ℤ)))) then m₂ else 1 := by
+  set φ : k[X] →ₐ[k] k[T;T⁻¹] := aeval (toLaurent N * T (-(a : ℤ))) with hφ
+  have hint := isIntegral_aeval_laurent hN ha0 ha hN0
+  have hinj := aeval_injective_of_isIntegral hint
+  letI : Algebra k[X] k[T;T⁻¹] := φ.toRingHom.toAlgebra
+  have hw0 : w ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hw laurent_not_isField
+  obtain ⟨x, hxw, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw0
+  have hc0 : w.comap φ ≠ ⊥ :=
+    Ideal.comap_ne_bot_of_integral_mem (R := k[X]) hx0 hxw (show IsIntegral k[X] x from hint x)
+  haveI : (w.comap φ).IsPrime := Ideal.comap_isPrime φ w
+  obtain ⟨p, hp⟩ := (IsPrincipalIdealRing.principal (w.comap φ)).principal
+  have hp' : w.comap φ = Ideal.span {p} := hp
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    exact hc0 (by rw [hp']; simp)
+  have hpirr : Irreducible p := by
+    have : (Ideal.span {p}).IsPrime := hp' ▸ inferInstance
+    exact ((Ideal.span_singleton_prime hp0).1 this).irreducible
+  have hram := ramificationIdx_eq_ordAt φ.toRingHom hinj w hp0 hp'
+  rw [hram, hp']
+  exact H w hw p hpirr hp'
+
+/-- **A finite étale morphism `gmOrb G → lineOrb P₁ P₂ m₁ m₂`, `x ↦ J = N(t) / tᵃ`**, from the
+multiplicity condition at the principal primes `(p)` of `k[x]`. -/
+noncomputable def gmHom {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X]} {m₁ m₂ : ℕ} (h₁ : P₁ ≠ 0)
+    (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < a)
+    (ha : a < N.natDegree) (hN0 : N.coeff 0 ≠ 0)
+    (H : ∀ w : Ideal k[T;T⁻¹], w.IsMaximal → ∀ p : k[X], Irreducible p →
+      w.comap (aeval (toLaurent N * T (-(a : ℤ)))) = Ideal.span {p} →
+      ordAt w (aeval (toLaurent N * T (-(a : ℤ))) p) * (if toLaurent G ∈ w then 2 else 1) =
+        if P₁ ∈ Ideal.span {p} then m₁ else if P₂ ∈ Ideal.span {p} then m₂ else 1) :
+    Hom (gmOrb G hG) (lineOrb P₁ P₂ m₁ m₂ h₁ h₂ hm₁ hm₂) where
+  f := aeval (toLaurent N * T (-(a : ℤ)))
+  injective := aeval_injective_of_isIntegral (isIntegral_aeval_laurent hN ha0 ha hN0)
+  isIntegral := isIntegral_aeval_laurent hN ha0 ha hN0
+  etale w hw := gmHom_etale hN ha0 ha hN0 H w hw
+
+@[simp] lemma gmHom_f {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X]} {m₁ m₂ : ℕ} (h₁ : P₁ ≠ 0)
+    (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < a)
+    (ha : a < N.natDegree) (hN0 : N.coeff 0 ≠ 0) (H) :
+    (gmHom hG h₁ h₂ hm₁ hm₂ hN ha0 ha hN0 H).f = aeval (toLaurent N * T (-(a : ℤ))) := rfl
+
+end Orbicurves
+
 end AffOrbicurve
