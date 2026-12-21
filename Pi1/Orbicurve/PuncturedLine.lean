@@ -7,6 +7,7 @@ module
 
 public import Pi1.Orbicurve.LaurentLine
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.FieldTheory.RatFunc.Degree
 
 /-!
 # Orbicurves on the line and on the punctured line
@@ -472,5 +473,121 @@ noncomputable def gmHom' [CharZero k] {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X
 
 
 end Orders
+
+section Separation
+
+/-- `k[t, t⁻¹] → k(t)`. -/
+noncomputable def toRatFunc : k[T;T⁻¹] →+* RatFunc k :=
+  LaurentPolynomial.eval₂ (algebraMap k (RatFunc k)) (Units.mk0 RatFunc.X RatFunc.X_ne_zero)
+
+lemma toRatFunc_toLaurent (p : k[X]) :
+    toRatFunc (toLaurent p) = algebraMap k[X] (RatFunc k) p := by
+  rw [toRatFunc, LaurentPolynomial.eval₂_toLaurent, Units.val_mk0, ← RatFunc.algebraMap_X]
+  exact eval₂_algebraMap_X p (IsScalarTower.toAlgHom k k[X] (RatFunc k))
+
+lemma toRatFunc_T (n : ℤ) : toRatFunc (T n : k[T;T⁻¹]) = RatFunc.X ^ n := by
+  rw [toRatFunc, LaurentPolynomial.eval₂_T, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+
+lemma toRatFunc_aeval (J : k[T;T⁻¹]) (q : k[X]) :
+    toRatFunc (aeval J q) = aeval (toRatFunc J) q := by
+  rw [aeval_def, aeval_def, hom_eval₂]
+  congr 1
+  ext c
+  change toRatFunc (LaurentPolynomial.C c) = _
+  simp [toRatFunc]
+
+lemma intDegree_pow' {x : RatFunc k} (hx : x ≠ 0) (n : ℕ) :
+    (x ^ n).intDegree = n * x.intDegree := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero _ hx) hx, ih]; push_cast; ring
+
+lemma intDegree_add_of_lt {y z : RatFunc k} (hy : y ≠ 0) (hz : z ≠ 0)
+    (h : y.intDegree < z.intDegree) : y + z ≠ 0 ∧ (y + z).intDegree = z.intDegree := by
+  have hyz : y + z ≠ 0 := by
+    intro h0
+    have : y = -z := eq_neg_of_add_eq_zero_left h0
+    rw [this, RatFunc.intDegree_neg] at h
+    exact lt_irrefl _ h
+  refine ⟨hyz, le_antisymm ?_ ?_⟩
+  · exact (RatFunc.intDegree_add_le hz hyz).trans (max_le h.le le_rfl)
+  · have h2 := RatFunc.intDegree_add_le (x := y + z) (y := -y) (neg_ne_zero.2 hy)
+      (by rw [add_neg_cancel_comm]; exact hz)
+    rw [add_neg_cancel_comm, RatFunc.intDegree_neg] at h2
+    rcases le_max_iff.1 h2 with h3 | h3
+    · exact h3
+    · exact absurd h3 (not_le.2 h)
+
+/-- If `x` has positive degree, `deg q(x) = deg q · deg x`. -/
+lemma intDegree_aeval {x : RatFunc k} (hx0 : x ≠ 0) (hx : 0 < x.intDegree) :
+    ∀ q : k[X], q ≠ 0 → aeval x q ≠ 0 ∧ (aeval x q).intDegree = q.natDegree * x.intDegree := by
+  intro q
+  induction h : q.natDegree using Nat.strong_induction_on generalizing q with
+  | _ d ih =>
+    intro hq
+    subst h
+    have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hq
+    have hmon : aeval x (Polynomial.C q.leadingCoeff * X ^ q.natDegree) ≠ 0 ∧
+        (aeval x (Polynomial.C q.leadingCoeff * X ^ q.natDegree)).intDegree =
+          q.natDegree * x.intDegree := by
+      rw [map_mul, map_pow, aeval_C, aeval_X]
+      have hc : algebraMap k (RatFunc k) q.leadingCoeff ≠ 0 :=
+        (map_ne_zero_iff _ (algebraMap k (RatFunc k)).injective).2 hlc
+      refine ⟨mul_ne_zero hc (pow_ne_zero _ hx0), ?_⟩
+      rw [RatFunc.intDegree_mul hc (pow_ne_zero _ hx0), intDegree_pow' hx0,
+        show algebraMap k (RatFunc k) q.leadingCoeff = RatFunc.C q.leadingCoeff from rfl,
+        RatFunc.intDegree_C, zero_add]
+    conv => enter [1, 1, 2]; rw [← eraseLead_add_C_mul_X_pow q]
+    conv => enter [2, 1, 1, 2]; rw [← eraseLead_add_C_mul_X_pow q]
+    rcases eraseLead_natDegree_lt_or_eraseLead_eq_zero q with hlt | h0
+    · by_cases he : q.eraseLead = 0
+      · rw [he, zero_add]; exact hmon
+      · obtain ⟨h1, h2⟩ := ih _ hlt q.eraseLead rfl he
+        rw [map_add]
+        have hlt' : (aeval x q.eraseLead).intDegree <
+            (aeval x (Polynomial.C q.leadingCoeff * X ^ q.natDegree)).intDegree := by
+          rw [h2, hmon.2]
+          exact mul_lt_mul_of_pos_right (by exact_mod_cast hlt) hx
+        rw [← hmon.2]
+        exact intDegree_add_of_lt h1 hmon.1 hlt'
+    · rw [h0, zero_add]; exact hmon
+
+lemma intDegree_toRatFunc {N : k[X]} (hN : N ≠ 0) (a : ℕ) :
+    toRatFunc (toLaurent N * T (-(a : ℤ))) ≠ 0 ∧
+      (toRatFunc (toLaurent N * T (-(a : ℤ)))).intDegree = N.natDegree - a := by
+  rw [map_mul, toRatFunc_toLaurent, toRatFunc_T, zpow_neg, zpow_natCast]
+  have h1 : algebraMap k[X] (RatFunc k) N ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective k[X] (RatFunc k))).2 hN
+  have h2 : (RatFunc.X ^ a : RatFunc k)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero _ RatFunc.X_ne_zero)
+  refine ⟨mul_ne_zero h1 h2, ?_⟩
+  rw [RatFunc.intDegree_mul h1 h2, RatFunc.intDegree_inv, RatFunc.intDegree_polynomial,
+    ← RatFunc.algebraMap_X, ← map_pow, RatFunc.intDegree_polynomial, natDegree_X_pow]
+  ring
+
+/-- **Separation of a Hecke pair**: if `J₁ = N₁ / t^{a₁}` and `J₂ = N₂ / t^{a₂}` have different
+positive degrees `deg N₁ − a₁ ≠ deg N₂ − a₂`, then `q(J₁) = q(J₂)` only for constant `q`. -/
+theorem mem_range_of_aeval_eq {N₁ N₂ : k[X]} {a₁ a₂ : ℕ} (h₁ : a₁ < N₁.natDegree)
+    (h₂ : a₂ < N₂.natDegree) (hne : N₁.natDegree - a₁ ≠ N₂.natDegree - a₂) {q : k[X]}
+    (h : aeval (toLaurent N₁ * T (-(a₁ : ℤ))) q = aeval (toLaurent N₂ * T (-(a₂ : ℤ))) q) :
+    q ∈ Set.range (algebraMap k k[X]) := by
+  by_cases hq : q = 0
+  · exact ⟨0, by rw [hq, map_zero]⟩
+  have hN₁ : N₁ ≠ 0 := by rintro rfl; simp at h₁
+  have hN₂ : N₂ ≠ 0 := by rintro rfl; simp at h₂
+  obtain ⟨x₁0, hx₁⟩ := intDegree_toRatFunc hN₁ a₁
+  obtain ⟨x₂0, hx₂⟩ := intDegree_toRatFunc hN₂ a₂
+  have p₁ : 0 < (toRatFunc (toLaurent N₁ * T (-(a₁ : ℤ)))).intDegree := by rw [hx₁]; omega
+  have p₂ : 0 < (toRatFunc (toLaurent N₂ * T (-(a₂ : ℤ)))).intDegree := by rw [hx₂]; omega
+  have e := congrArg (fun f => (toRatFunc f).intDegree) h
+  simp only [toRatFunc_aeval] at e
+  rw [(intDegree_aeval x₁0 p₁ q hq).2, (intDegree_aeval x₂0 p₂ q hq).2, hx₁, hx₂] at e
+  have hd : q.natDegree = 0 := by
+    by_contra hd
+    have : (N₁.natDegree : ℤ) - a₁ = N₂.natDegree - a₂ :=
+      mul_left_cancel₀ (by exact_mod_cast hd) e
+    omega
+  exact ⟨q.coeff 0, by rw [Polynomial.algebraMap_eq]; exact (eq_C_of_natDegree_eq_zero hd).symm⟩
+
+end Separation
 
 end AffOrbicurve

@@ -276,4 +276,17 @@ noncomputable def pi : Hom (Y05 (k := k)) (hemi5 (k := k)) :=
 
 end Pi
 
+/-- **`j(5τ)` and `j(τ)` agree on no non-constant function on `Y(1)`.** -/
+lemma phi_psi_sep (q : (Y1 (k := k)).A) (h : (phi (k := k)).f q = (psi (k := k)).f q) :
+    q ∈ Set.range (algebraMap k (Y1 (k := k)).A) :=
+  mem_range_of_aeval_eq (N₁ := F k ^ 3) (N₂ := F' k ^ 3) (a₁ := 1) (a₂ := 5)
+    (by rw [monic_F.natDegree_pow, natDegree_F]; norm_num)
+    (by rw [monic_F'.natDegree_pow, natDegree_F']; norm_num)
+    (by rw [monic_F.natDegree_pow, natDegree_F, monic_F'.natDegree_pow, natDegree_F']; norm_num) h
+
+/-- **`Y₀(5) / w₅` is `k`-arithmetic**: the Hecke pair `j(5τ), j(τ) : Y₀(5) ⇉ Y(1)` lies over the
+finite étale cover `Y₀(5) → Y₀(5) / w₅`. -/
+theorem isArithmetic_hemi5 : IsArithmetic (hemi5 (k := k)) :=
+  isArithmetic_of_hecke_of_hom pi phi psi phi_psi_sep
+
 end AffOrbicurve.LevelFive
