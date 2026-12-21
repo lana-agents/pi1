@@ -54,6 +54,7 @@ public import Pi1.Orbicurve.Hecke
 public import Pi1.Orbicurve.HemiTY
 public import Pi1.Orbicurve.IntegralClosure
 public import Pi1.Orbicurve.Iso
+public import Pi1.Orbicurve.LaurentLine
 public import Pi1.Orbicurve.Lefschetz
 public import Pi1.Orbicurve.LefschetzMain
 public import Pi1.Orbicurve.Morphisms
