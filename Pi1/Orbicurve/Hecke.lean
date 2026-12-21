@@ -34,9 +34,9 @@ variable {k : Type u} [Field k]
 /-- The coordinate ring of an affine orbicurve has a non-zero non-unit. -/
 lemma exists_ne_zero_not_isUnit (C : AffOrbicurve k) : ∃ c : C.A, c ≠ 0 ∧ ¬ IsUnit c := by
   by_contra h
-  push_neg at h
+  push Not at h
   exact C.not_isField ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {a} ha =>
-    ⟨((h a ha).unit⁻¹ : C.A), (h a ha).mul_val_inv⟩⟩
+    ⟨((h a ha).unit⁻¹ : C.Aˣ), (h a ha).mul_val_inv⟩⟩
 
 /-- A finite étale morphism `Y → C` maps non-zero non-units of `C.A` to non-constant functions
 on `Y`. -/
