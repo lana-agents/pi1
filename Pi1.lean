@@ -59,6 +59,7 @@ public import Pi1.Orbicurve.Lefschetz
 public import Pi1.Orbicurve.LefschetzMain
 public import Pi1.Orbicurve.Morphisms
 public import Pi1.Orbicurve.Pullback
+public import Pi1.Orbicurve.PuncturedLine
 public import Pi1.Orbicurve.Subfield
 public import Pi1.Orbicurve.SubfieldGalois
 public import Pi1.Orbicurve.SubfieldRamified
