@@ -322,4 +322,154 @@ noncomputable def gmHom {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X]} {m₁ m₂ 
 
 end Orbicurves
 
+section Orders
+
+open scoped Classical
+
+lemma isCoprime_of_forall_eval [CharZero k] {f g a b : k[X]}
+    (h : ∀ x : k, eval x a * eval x f + eval x b * eval x g = 1) : IsCoprime f g :=
+  haveI : Infinite k := Infinite.of_injective (Nat.cast : ℕ → k) Nat.cast_injective
+  ⟨a, b, Polynomial.funext fun x => by simpa using h x⟩
+
+lemma separable_of_forall_eval [CharZero k] {f a b : k[X]}
+    (h : ∀ x : k, eval x a * eval x f + eval x b * eval x (derivative f) = 1) : f.Separable :=
+  isCoprime_of_forall_eval h
+
+lemma notMem_of_isCoprime {w : Ideal k[T;T⁻¹]} [hw : w.IsPrime] {f g : k[X]} (hfg : IsCoprime f g)
+    (hf : toLaurent f ∈ w) : toLaurent g ∉ w := by
+  intro hg
+  obtain ⟨a, b, hab⟩ := hfg
+  apply hw.ne_top
+  rw [Ideal.eq_top_iff_one, ← map_one toLaurent, ← hab, map_add, map_mul, map_mul]
+  exact w.add_mem (w.mul_mem_left _ hf) (w.mul_mem_left _ hg)
+
+lemma toLaurent_ne_zero {f : k[X]} (hf : f ≠ 0) : toLaurent f ≠ 0 :=
+  (map_ne_zero_iff _ Polynomial.toLaurent_injective).2 hf
+
+lemma ordAt_mul_T {w : Ideal k[T;T⁻¹]} [w.IsPrime] (hw0 : w ≠ ⊥) {x : k[T;T⁻¹]} (hx : x ≠ 0)
+    (n : ℤ) : ordAt w (x * T n) = ordAt w x := by
+  rw [ordAt_mul w hx (isUnit_T n).ne_zero, ordAt_unit hw0 (isUnit_T n), add_zero]
+
+/-- The order of a separable polynomial is `1` at the primes containing it. -/
+lemma ordAt_toLaurent_of_separable {w : Ideal k[T;T⁻¹]} [hw : w.IsPrime] (hw0 : w ≠ ⊥)
+    {F : k[X]} (hF : F.Separable) : ordAt w (toLaurent F) = if toLaurent F ∈ w then 1 else 0 := by
+  split_ifs with h
+  · refine ordAt_eq_one hw0 h fun h2 => ?_
+    have h3 := mem_of_aeval_mem_sq eulerDer w hF (J := T 1) (by rwa [aeval_T_one])
+    rw [eulerDer_T, Int.cast_one, map_one, one_mul] at h3
+    exact hw.ne_top (Ideal.eq_top_of_isUnit_mem w h3 (isUnit_T 1))
+  · exact ordAt_eq_zero hw0 h
+
+/-- If `φ⁻¹(w) = (p)` and `p` divides a separable `P`, then `ord_w (φ p) = ord_w (φ P)`. -/
+lemma ordAt_aeval_eq_of_mem {J : k[T;T⁻¹]}
+    (hinj : Function.Injective (aeval J : k[X] →ₐ[k] k[T;T⁻¹])) {w : Ideal k[T;T⁻¹]}
+    [hw : w.IsPrime] (hw0 : w ≠ ⊥) {p : k[X]} (hp : w.comap (aeval J) = Ideal.span {p})
+    {P : k[X]} (hP : P ∈ Ideal.span {p}) (hPs : P.Separable) :
+    ordAt w (aeval J p) = ordAt w (aeval J P) := by
+  obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.1 hP
+  have hP0 : p * r ≠ 0 := hPs.ne_zero
+  have hp0 : p ≠ 0 := left_ne_zero_of_mul hP0
+  have hr0 : r ≠ 0 := right_ne_zero_of_mul hP0
+  have hr : aeval J r ∉ w := by
+    intro hr
+    have hrp : r ∈ Ideal.span {p} := by rw [← hp, Ideal.mem_comap]; exact hr
+    obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton.1 hrp
+    have hu : IsUnit p := hPs.squarefree p ⟨s, by ring⟩
+    have : w.comap (aeval J : k[X] →ₐ[k] k[T;T⁻¹]) = ⊤ := by
+      rw [hp, Ideal.span_singleton_eq_top]; exact hu
+    exact (Ideal.comap_ne_top _ hw.ne_top) this
+  rw [map_mul, ordAt_mul w ((map_ne_zero_iff _ hinj).2 hp0) ((map_ne_zero_iff _ hinj).2 hr0),
+    ordAt_eq_zero hw0 hr, add_zero]
+
+/-- If `p` is separable, `p(J) ∈ w` and `t dJ/dt ∉ w`, then `ord_w (p(J)) = 1`. -/
+lemma ordAt_aeval_eq_one {J : k[T;T⁻¹]} {w : Ideal k[T;T⁻¹]} [w.IsPrime] (hw0 : w ≠ ⊥)
+    {p : k[X]} (hp : p.Separable) (h1 : aeval J p ∈ w) (h2 : eulerDer J ∉ w) :
+    ordAt w (aeval J p) = 1 :=
+  ordAt_eq_one hw0 h1 fun h => h2 (mem_of_aeval_mem_sq eulerDer w hp h)
+
+lemma eulerDer_toLaurent_mul_T (N : k[X]) (a : ℤ) :
+    eulerDer (toLaurent N * T a) =
+      toLaurent (X * derivative N + Polynomial.C (a : k) * N) * T a := by
+  rw [Derivation.leibniz, eulerDer_T, eulerDer_toLaurent, smul_eq_mul, smul_eq_mul, map_add,
+    map_mul, map_mul, Polynomial.toLaurent_C]
+  ring
+
+lemma ordAt_mul_unit {w : Ideal k[T;T⁻¹]} [w.IsPrime] (hw0 : w ≠ ⊥) {x u : k[T;T⁻¹]}
+    (hx : x ≠ 0) (hu : IsUnit u) : ordAt w (x * u) = ordAt w x := by
+  rw [ordAt_mul w hx hu.ne_zero, ordAt_unit hw0 hu, add_zero]
+
+lemma ordAt_toLaurent_mul {w : Ideal k[T;T⁻¹]} {A B : k[X]} (hA : A ≠ 0) (hB : B ≠ 0) :
+    ordAt w (toLaurent (A * B)) = ordAt w (toLaurent A) + ordAt w (toLaurent B) := by
+  rw [map_mul, ordAt_mul w (toLaurent_ne_zero hA) (toLaurent_ne_zero hB)]
+
+lemma ordAt_toLaurent_pow {w : Ideal k[T;T⁻¹]} {A : k[X]} (hA : A ≠ 0) (n : ℕ) :
+    ordAt w (toLaurent (A ^ n)) = n * ordAt w (toLaurent A) := by
+  rw [map_pow, ordAt_pow w (toLaurent_ne_zero hA)]
+
+lemma isUnit_C_mul_T {c : k} (hc : c ≠ 0) (n : ℤ) : IsUnit (LaurentPolynomial.C c * T n) :=
+  ((isUnit_iff_ne_zero.2 hc).map LaurentPolynomial.C).mul (isUnit_T n)
+
+/-- **A finite étale morphism `gmOrb G → lineOrb P₁ P₂ m₁ m₂`, `x ↦ J = N(t) / tᵃ`, from
+explicit factorizations**: `P₁(J) = A₁ · unit`, `P₂(J) = A₂ · unit`, `t dJ/dt = D · unit`, with
+`D` and `G` dividing `A₁ A₂` (so `J` is unramified, and `gmOrb G` has trivial stabilizers, away
+from `A₁ A₂ = 0`), and the multiplicity condition at the zeros of `A₁` and `A₂`. -/
+noncomputable def gmHom' [CharZero k] {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X]} {m₁ m₂ : ℕ}
+    (h₁ : P₁ ≠ 0) (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < a)
+    (ha : a < N.natDegree) (hN0 : N.coeff 0 ≠ 0) (hP₁ : P₁.Separable) (hP₂ : P₂.Separable)
+    {A₁ A₂ D : k[X]} {u₁ u₂ u₃ : k[T;T⁻¹]} (hu₁ : IsUnit u₁) (hu₂ : IsUnit u₂) (hu₃ : IsUnit u₃)
+    (e₁ : aeval (toLaurent N * T (-(a : ℤ))) P₁ = toLaurent A₁ * u₁)
+    (e₂ : aeval (toLaurent N * T (-(a : ℤ))) P₂ = toLaurent A₂ * u₂)
+    (e₃ : eulerDer (toLaurent N * T (-(a : ℤ))) = toLaurent D * u₃)
+    (hD : D ∣ A₁ * A₂) (hGA : G ∣ A₁ * A₂)
+    (l₁ : ∀ w : Ideal k[T;T⁻¹], w.IsPrime → w ≠ ⊥ → toLaurent A₁ ∈ w →
+      ordAt w (toLaurent A₁) * (if toLaurent G ∈ w then 2 else 1) = m₁)
+    (l₂ : ∀ w : Ideal k[T;T⁻¹], w.IsPrime → w ≠ ⊥ → toLaurent A₁ ∉ w → toLaurent A₂ ∈ w →
+      ordAt w (toLaurent A₂) * (if toLaurent G ∈ w then 2 else 1) = m₂) :
+    Hom (gmOrb G hG) (lineOrb P₁ P₂ m₁ m₂ h₁ h₂ hm₁ hm₂) :=
+  gmHom hG h₁ h₂ hm₁ hm₂ hN ha0 ha hN0 fun w hw p hp hc => by
+    haveI := hw.isPrime
+    set J := toLaurent N * T (-(a : ℤ)) with hJ
+    have hw0 : w ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hw laurent_not_isField
+    have hinj : Function.Injective (aeval J : k[X] →ₐ[k] k[T;T⁻¹]) :=
+      aeval_injective_of_isIntegral (isIntegral_aeval_laurent hN ha0 ha hN0)
+    have hmem : ∀ P : k[X], P ∈ Ideal.span {p} ↔ aeval J P ∈ w := fun P => by
+      rw [← hc, Ideal.mem_comap]
+    have hA₁0 : A₁ ≠ 0 := by
+      rintro rfl
+      rw [map_zero, zero_mul] at e₁
+      exact h₁ (hinj (e₁.trans (map_zero _).symm))
+    have hA₂0 : A₂ ≠ 0 := by
+      rintro rfl
+      rw [map_zero, zero_mul] at e₂
+      exact h₂ (hinj (e₂.trans (map_zero _).symm))
+    have hm₁' : P₁ ∈ Ideal.span {p} ↔ toLaurent A₁ ∈ w := by
+      rw [hmem, e₁, Ideal.mul_unit_mem_iff_mem w hu₁]
+    have hm₂' : P₂ ∈ Ideal.span {p} ↔ toLaurent A₂ ∈ w := by
+      rw [hmem, e₂, Ideal.mul_unit_mem_iff_mem w hu₂]
+    have hprod : ∀ B : k[X], B ∣ A₁ * A₂ → toLaurent B ∈ w →
+        toLaurent A₁ ∈ w ∨ toLaurent A₂ ∈ w := by
+      rintro B ⟨C, hC⟩ hB
+      have : toLaurent (A₁ * A₂) ∈ w := by rw [hC, map_mul]; exact w.mul_mem_right _ hB
+      rw [map_mul] at this
+      exact hw.isPrime.mem_or_mem this
+    by_cases c₁ : P₁ ∈ Ideal.span {p}
+    · rw [if_pos c₁, ordAt_aeval_eq_of_mem hinj hw0 hc c₁ hP₁, e₁, ordAt_mul_unit hw0
+        (toLaurent_ne_zero hA₁0) hu₁]
+      exact l₁ w hw.isPrime hw0 (hm₁'.1 c₁)
+    · rw [if_neg c₁]
+      by_cases c₂ : P₂ ∈ Ideal.span {p}
+      · rw [if_pos c₂, ordAt_aeval_eq_of_mem hinj hw0 hc c₂ hP₂, e₂, ordAt_mul_unit hw0
+          (toLaurent_ne_zero hA₂0) hu₂]
+        exact l₂ w hw.isPrime hw0 (fun h => c₁ (hm₁'.2 h)) (hm₂'.1 c₂)
+      · rw [if_neg c₂]
+        have hnot : ∀ B : k[X], B ∣ A₁ * A₂ → toLaurent B ∉ w := fun B hB hBw =>
+          (hprod B hB hBw).elim (fun h => c₁ (hm₁'.2 h)) (fun h => c₂ (hm₂'.2 h))
+        have hθ : eulerDer J ∉ w := by
+          rw [e₃, Ideal.mul_unit_mem_iff_mem w hu₃]; exact hnot D hD
+        rw [if_neg (hnot G hGA), ordAt_aeval_eq_one hw0 (PerfectField.separable_of_irreducible hp)
+          ((hmem p).1 (Ideal.mem_span_singleton_self p)) hθ]
+
+
+end Orders
+
 end AffOrbicurve
