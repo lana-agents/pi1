@@ -51,13 +51,15 @@ public import Pi1.Orbicurve.EmbedComplex
 public import Pi1.Orbicurve.EtaleInertia
 public import Pi1.Orbicurve.GaloisPi1
 public import Pi1.Orbicurve.Hecke
+public import Pi1.Orbicurve.HemiArith
 public import Pi1.Orbicurve.HemiTY
 public import Pi1.Orbicurve.IntegralClosure
 public import Pi1.Orbicurve.Iso
 public import Pi1.Orbicurve.LaurentLine
 public import Pi1.Orbicurve.Lefschetz
-public import Pi1.Orbicurve.LevelFive
 public import Pi1.Orbicurve.LefschetzMain
+public import Pi1.Orbicurve.LevelFive
+public import Pi1.Orbicurve.LevelSix
 public import Pi1.Orbicurve.Morphisms
 public import Pi1.Orbicurve.Pullback
 public import Pi1.Orbicurve.PuncturedLine
