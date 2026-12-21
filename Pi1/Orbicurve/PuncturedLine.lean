@@ -414,7 +414,8 @@ explicit factorizations**: `P₁(J) = A₁ · unit`, `P₂(J) = A₂ · unit`, `
 `D` and `G` dividing `A₁ A₂` (so `J` is unramified, and `gmOrb G` has trivial stabilizers, away
 from `A₁ A₂ = 0`), and the multiplicity condition at the zeros of `A₁` and `A₂`. -/
 noncomputable def gmHom' [CharZero k] {G : k[X]} (hG : G ≠ 0) {P₁ P₂ : k[X]} {m₁ m₂ : ℕ}
-    (h₁ : P₁ ≠ 0) (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) {N : k[X]} (hN : N.Monic) {a : ℕ} (ha0 : 0 < a)
+    (h₁ : P₁ ≠ 0) (h₂ : P₂ ≠ 0) (hm₁ : 0 < m₁) (hm₂ : 0 < m₂) {N : k[X]} (hN : N.Monic) {a : ℕ}
+    (ha0 : 0 < a)
     (ha : a < N.natDegree) (hN0 : N.coeff 0 ≠ 0) (hP₁ : P₁.Separable) (hP₂ : P₂.Separable)
     {A₁ A₂ D : k[X]} {u₁ u₂ u₃ : k[T;T⁻¹]} (hu₁ : IsUnit u₁) (hu₂ : IsUnit u₂) (hu₃ : IsUnit u₃)
     (e₁ : aeval (toLaurent N * T (-(a : ℤ))) P₁ = toLaurent A₁ * u₁)
