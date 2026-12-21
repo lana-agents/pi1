@@ -49,6 +49,7 @@ public import Pi1.Orbicurve.Embed
 public import Pi1.Orbicurve.EmbedComplex
 public import Pi1.Orbicurve.EtaleInertia
 public import Pi1.Orbicurve.GaloisPi1
+public import Pi1.Orbicurve.Hecke
 public import Pi1.Orbicurve.HemiTY
 public import Pi1.Orbicurve.IntegralClosure
 public import Pi1.Orbicurve.Iso
