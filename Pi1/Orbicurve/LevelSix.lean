@@ -61,6 +61,7 @@ lemma ne_zero_of_eval {f : k[X]} (h : eval 0 f ≠ 0) : f ≠ 0 := by
 
 lemma G_ne_zero : G k ≠ 0 := ne_zero_of_eval (by norm_num)
 
+omit [CharZero k] in
 lemma G_eq : G k = L4 k * L16 k := by ring
 
 lemma sep_G : (G k).Separable :=
@@ -148,7 +149,7 @@ noncomputable def phi : Hom (Z (k := k)) (Y3p (k := k)) :=
           L2 k * L4 k ^ 2 * C 2 := by
         simp only [derivative_add, derivative_sub, derivative_mul, derivative_X_pow,
           derivative_X, derivative_ofNat]
-        simp only [map_ofNat]
+        try simp only [map_ofNat]
         push_cast
         simp only [map_neg, map_one, map_ofNat]
         ring
@@ -160,7 +161,7 @@ noncomputable def phi : Hom (Z (k := k)) (Y3p (k := k)) :=
       rw [if_pos (mem_G_iff.2 (Or.inl h4)), ordAt_toLaurent_pow sep_L4.ne_zero,
         ordAt_toLaurent_of_separable hw0 sep_L4, if_pos h4])
     (fun w hw hw0 hA h => by
-      have h4 : toLaurent (L4 k) ∉ w := fun h4 => hA (by rw [map_pow]; exact w.pow_mem h4 3)
+      have h4 : toLaurent (L4 k) ∉ w := fun h4 => hA (by rw [map_pow]; exact Ideal.pow_mem_of_mem w h4 3 (by norm_num))
       rw [ordAt_toLaurent_mul (pow_ne_zero _ sep_L2.ne_zero) sep_L16.ne_zero,
         ordAt_toLaurent_pow sep_L2.ne_zero, ordAt_toLaurent_of_separable hw0 sep_L2,
         ordAt_toLaurent_of_separable hw0 sep_L16]
@@ -206,7 +207,7 @@ noncomputable def psi : Hom (Z (k := k)) (Y3p (k := k)) :=
           L32 k * L16 k ^ 2 := by
         simp only [derivative_add, derivative_sub, derivative_mul, derivative_X_pow,
           derivative_X, derivative_ofNat]
-        simp only [map_ofNat]
+        try simp only [map_ofNat]
         push_cast
         simp only [map_neg, map_ofNat]
         ring
@@ -217,7 +218,7 @@ noncomputable def psi : Hom (Z (k := k)) (Y3p (k := k)) :=
       rw [if_pos (mem_G_iff.2 (Or.inr h16)), ordAt_toLaurent_pow sep_L16.ne_zero,
         ordAt_toLaurent_of_separable hw0 sep_L16, if_pos h16])
     (fun w hw hw0 hA h => by
-      have h16 : toLaurent (L16 k) ∉ w := fun h16 => hA (by rw [map_pow]; exact w.pow_mem h16 3)
+      have h16 : toLaurent (L16 k) ∉ w := fun h16 => hA (by rw [map_pow]; exact Ideal.pow_mem_of_mem w h16 3 (by norm_num))
       rw [ordAt_toLaurent_mul (pow_ne_zero _ sep_L32.ne_zero) sep_L4.ne_zero,
         ordAt_toLaurent_pow sep_L32.ne_zero, ordAt_toLaurent_of_separable hw0 sep_L32,
         ordAt_toLaurent_of_separable hw0 sep_L4]

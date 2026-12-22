@@ -32,6 +32,7 @@ variable {k : Type u} [Field k] [CharZero k]
 
 attribute [local instance] FractionRing.liftAlgebra
 
+omit [CharZero k] in
 /-- An embedding `k(E) → \overline{k(x)}` with `x ↦ x`. -/
 lemma exists_embedding_ΩR (E : WeierstrassCurve k) [E.IsElliptic] :
     ∃ j : E.toAffine.FunctionField →ₐ[k] ΩR k, tE j = tR k := by
