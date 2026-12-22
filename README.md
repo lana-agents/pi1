@@ -167,3 +167,20 @@ Validation: `.orchestra/validation.sh` (clean tree, `mk_all --check`, no `sorry`
 `lake build --wfail`).
 
 License: Apache 2.0 (see `LICENSE`).
+
+## For agents: fast local builds
+
+`lake exe cache get` only covers Mathlib and its dependencies; compiling this repository from
+source is slow and may run out of memory. After every successful build of `master`, CI
+publishes the build outputs of `Pi1` as the public release `lake-cache-<key>`, where the key
+hashes `lake-manifest.json` and `lean-toolchain`. Instead of `lake exe cache get`, run
+
+```bash
+scripts/fetch-lake-cache.sh
+```
+
+It runs `lake exe cache get`, downloads and extracts the matching release with `curl` (no
+token; needs `xz`), and then reports, via `lake build --no-build`, the modules that are not up
+to date: normally only the modules changed on the current branch, which `lake build` then
+rebuilds. Rerunning it is cheap. If the branch changed `lake-manifest.json` or `lean-toolchain`,
+the newest release is used with a warning. See the comment at the top of the script for options.
