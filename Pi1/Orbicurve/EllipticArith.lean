@@ -22,9 +22,9 @@ statements according to the four exceptional `j`-invariants `excJ`:
   [CanLift], Proposition 2.7 for `j(E) ∈ excJCM` resp. `j(E) ∈ excJNonCM`;
 * `AffOrbicurve.canLift27Arith_iff`: `CanLift27Arith ↔ CanLift27ArithCM ∧ CanLift27ArithNonCM`.
 
-The statements are not proved here. `CanLift27ArithNonCM` is proved in
-`Pi1.Orbicurve.EllipticArithNonCM` (`AffOrbicurve.canLift27ArithNonCM`); `CanLift27ArithCM` is not
-proved in this repository.
+The statements are proved in `Pi1.Orbicurve.EllipticArithNonCM`
+(`AffOrbicurve.canLift27ArithNonCM`) and `Pi1.Orbicurve.EllipticArithCM`
+(`AffOrbicurve.canLift27ArithCM`, `AffOrbicurve.canLift27Arith`).
 -/
 
 @[expose] public section

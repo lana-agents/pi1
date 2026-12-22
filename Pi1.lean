@@ -45,6 +45,7 @@ public import Pi1.Orbicurve.CoreTransfer
 public import Pi1.Orbicurve.Descent
 public import Pi1.Orbicurve.Elliptic
 public import Pi1.Orbicurve.EllipticArith
+public import Pi1.Orbicurve.EllipticArithCM
 public import Pi1.Orbicurve.EllipticArithNonCM
 public import Pi1.Orbicurve.EllipticRamification
 public import Pi1.Orbicurve.EllipticSubfield

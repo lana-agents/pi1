@@ -41,7 +41,8 @@ function field `k(E) = k(x, y)`.
 * `AffOrbicurve.CanLift27Arith`: the converse part of [CanLift], Proposition 2.7: if `j(E)`
   is exceptional, then `E ∖ {0}` is `k`-arithmetic (has no `k`-core).
 
-These two statements are not proved here.
+`CanLift27` is not proved here (`AffOrbicurve.canLift27_of_complex` reduces it to `ℂ`);
+`CanLift27Arith` is proved in `Pi1.Orbicurve.EllipticArithCM` (`AffOrbicurve.canLift27Arith`).
 -/
 
 @[expose] public section

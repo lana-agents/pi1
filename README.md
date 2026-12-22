@@ -60,16 +60,20 @@ listed is proved without `sorry`.
   anabelian geometry of canonical curves* ([CanLift]) §2.
 * Once-punctured elliptic curves `AffOrbicurve.punctured E` and their `±1`-quotients
   `AffOrbicurve.hemi E`, and the statements `CanLift27` and `CanLift27Arith` of [CanLift]
-  Prop. 2.7 (`Elliptic.lean`). `CanLift27` is a **statement only** in this repository;
-  `CanLift27Arith` is split into `CanLift27ArithCM` (`j = 0, 1728`, a **statement only**) and
-  `CanLift27ArithNonCM` (`EllipticArith.lean`), which is **proved**:
-  `AffOrbicurve.canLift27ArithNonCM` (`EllipticArithNonCM.lean`). The proof is algebraic:
-  `(E ∖ {0}) / {±1}` is identified with the Atkin–Lehner quotients `Y₀(5) / w₅`
-  (`j = 2¹⁴·31³/5³`) resp. `Y₀(6)⁺` (`j = 2²·73³/3⁴`), modelled explicitly on `𝔾_m` and `𝔸¹`
-  (`LaurentLine.lean`, `PuncturedLine.lean`, `LevelFive.lean`, `LevelSix.lean`); these are
-  `k`-arithmetic by the Hecke criterion `AffOrbicurve.isArithmetic_of_hecke` (`Hecke.lean`)
-  applied to `j(τ), j(5τ) : Y₀(5) ⇉ Y(1)` resp. the two degeneracy maps `Y₀(6)/w₃ ⇉ Y₀(3)⁺`;
-  arithmeticity passes from `(E ∖ {0}) / {±1}` to `E ∖ {0}` by pullbacks (`HemiArith.lean`).
+  Prop. 2.7 (`Elliptic.lean`). `CanLift27` is a **statement only** in this repository.
+  `CanLift27Arith` (for the four exceptional `j`, `E ∖ {0}` has no `k`-core) is **proved**:
+  `AffOrbicurve.canLift27Arith` (`EllipticArithCM.lean`), from `canLift27ArithNonCM`
+  (`EllipticArithNonCM.lean`) and `canLift27ArithCM`. The proof is algebraic and explicit.
+  `(E ∖ {0}) / {±1}` is identified with an orbicurve on the line (`hemi_mult_eq`, `hemiIso`) and
+  related by finite étale morphisms to modular orbicurves modelled on `𝔾_m` and `𝔸¹`
+  (`LaurentLine.lean`, `PuncturedLine.lean`, `LineMaps.lean`): `Y₀(5) / w₅` for
+  `j = 2¹⁴·31³/5³`, `Y₀(6)⁺` for `j = 2²·73³/3⁴` (`LevelFive.lean`, `LevelSix.lean`), and maps to
+  `Y(1)` for `j = 0` and to `Y₀(2)⁺` for `j = 1728` (`LevelTwo.lean`). These are `k`-arithmetic by
+  the Hecke criterion `AffOrbicurve.isArithmetic_of_hecke` (`Hecke.lean`) for the pairs
+  `j(τ), j(Nτ)` (`N = 2, 5`) and the degeneracy maps `Y₀(6)/w₃ ⇉ Y₀(3)⁺`. Arithmeticity is
+  invariant under finite étale morphisms (`AffOrbicurve.isArithmetic_iff_of_hom`,
+  `CoreTransfer.lean`, via pullbacks) and passes from `(E ∖ {0}) / {±1}` to `E ∖ {0}`
+  (`HemiArith.lean`).
   `AffOrbicurve.canLift27_of_complex` (Lefschetz principle) proves `CanLift27` over every field of
   characteristic `0` from the statement over `ℂ`.
 * The stabilizers of `AffOrbicurve.hemi E`: the stabilizer order at a closed point `v` of the
