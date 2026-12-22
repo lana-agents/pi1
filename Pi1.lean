@@ -41,6 +41,7 @@ public import Pi1.Mathlib.Topology.Algebra.ArithmeticQuotient
 public import Pi1.Orbicurve.BaseChange
 public import Pi1.Orbicurve.Core
 public import Pi1.Orbicurve.CoreCriterion
+public import Pi1.Orbicurve.CoreTransfer
 public import Pi1.Orbicurve.Descent
 public import Pi1.Orbicurve.Elliptic
 public import Pi1.Orbicurve.EllipticArith
