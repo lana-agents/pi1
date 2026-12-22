@@ -74,18 +74,17 @@ lemma exists_c_eq (E : WeierstrassCurve k) [E.IsElliptic] {j₀ C₄ C₆ : k} (
   have hc₆ : E.c₆ ≠ 0 := by
     intro h
     rw [h] at h2
-    exact mul_ne_zero (sub_ne_zero.2 hj₁) hΔ (by linear_combination -h1 + h2)
+    exact mul_ne_zero (sub_ne_zero.2 hj₁) hΔ (by linear_combination -h1 - h2)
   have key : E.c₆ ^ 2 * C₄ ^ 3 = E.c₄ ^ 3 * C₆ ^ 2 := by
     have : j₀ * (E.c₆ ^ 2 * C₄ ^ 3 - E.c₄ ^ 3 * C₆ ^ 2) = 0 := by
-      linear_combination (-(C₄ ^ 3) * j₀) * h2 + (C₄ ^ 3 * (j₀ - 1728) - j₀ * C₆ ^ 2 +
-        C₄ ^ 3 * 1728) * h1 - E.Δ * 1728 * hC + (0 : k) * h1
+      linear_combination (j₀ * C₄ ^ 3) * h2 + (j₀ * C₄ ^ 3 - j₀ * C₆ ^ 2) * h1 + (j₀ * E.Δ) * hC
     have := (mul_eq_zero.1 this).resolve_left hj₀
     linear_combination this
   refine ⟨E.c₆ * C₄ / (E.c₄ * C₆), div_ne_zero (mul_ne_zero hc₆ hC₄) (mul_ne_zero hc₄ hC₆), ?_, ?_⟩
   · field_simp
-    linear_combination E.c₄ * key
+    linear_combination (-(E.c₄ + 1)) * key
   · field_simp
-    linear_combination E.c₆ * key
+    linear_combination (-(1 + E.c₆)) * key
 
 /-- **`(E ∖ {0}) / {±1}` as an orbicurve on the line**: an affine change of variable
 `x ↦ μx + β` carrying `ψ_E` to a multiple of `P₁ P₂` identifies `(E ∖ {0}) / {±1}` with
@@ -100,22 +99,23 @@ noncomputable def hemiIso (E : WeierstrassCurve k) [E.IsElliptic] {P₁ P₂ : k
     (Polynomial.algHom_ext (by
       simp only [AlgHom.comp_apply, aeval_X, map_mul, map_sub, aeval_C, AlgHom.id_apply,
         algebraMap_eq]
-      rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hμ, C_1, one_mul, sub_add_cancel]))
+      rw [add_sub_cancel_right, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hμ, C_1, one_mul]))
     (Polynomial.algHom_ext (by
       simp only [AlgHom.comp_apply, aeval_X, map_mul, map_add, aeval_C, AlgHom.id_apply,
         algebraMap_eq]
-      rw [add_sub_cancel_right, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hμ, C_1, one_mul]))
+      rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hμ, C_1, one_mul, sub_add_cancel]))
+  have hmem : ∀ v : Ideal k[X], v.IsPrime → (psi E ∈ v.comap σ ↔ P₁ ∈ v ∨ P₂ ∈ v) := by
+    intro v hv
+    have hσ : σ (psi E) = aeval (C μ * X + C β) (psi E) := rfl
+    rw [Ideal.mem_comap, hσ, hψ, mul_comm,
+      Ideal.mul_unit_mem_iff_mem v (isUnit_C.2 (isUnit_iff_ne_zero.2 hc))]
+    exact ⟨hv.mem_or_mem, fun h => h.elim (v.mul_mem_right _) (v.mul_mem_left _)⟩
   refine Iso.ofAlgEquiv (X := hemi E) (Y := lineOrb P₁ P₂ 2 2 h₁ h₂ two_pos two_pos) σ ?_
   intro w hw
   haveI : (w.comap σ).IsMaximal := Ideal.comap_isMaximal_of_surjective σ σ.surjective
-  haveI : (w : Ideal k[X]).IsPrime := hw.isPrime
+  have hmem := hmem w hw.isPrime
   change (if P₁ ∈ w then 2 else if P₂ ∈ w then 2 else 1) = (hemi E).mult (w.comap σ)
   rw [hemi_mult_eq E (w.comap σ)]
-  have hmem : psi E ∈ w.comap σ ↔ P₁ ∈ w ∨ P₂ ∈ w := by
-    rw [Ideal.mem_comap]
-    change aeval (C μ * X + C β) (psi E) ∈ w ↔ _
-    rw [hψ, mul_comm, Ideal.mul_unit_mem_iff_mem w (isUnit_C.2 (isUnit_iff_ne_zero.2 hc))]
-    exact ⟨hw.isPrime.mem_or_mem, fun h => h.elim (w.mul_mem_right _) (w.mul_mem_left _)⟩
   by_cases a : P₁ ∈ w
   · rw [if_pos a, if_pos (hmem.2 (Or.inl a))]
   · by_cases b : P₂ ∈ w
@@ -128,7 +128,7 @@ theorem isArithmetic_punctured_five (E : WeierstrassCurve k) [E.IsElliptic]
   obtain ⟨μ, hμ, hc₄, hc₆⟩ := exists_c_eq E (C₄ := 31744) (C₆ := 5654528) hj
     (by push_cast; norm_num) (by norm_num) (by norm_num) (by push_cast; norm_num)
     (by push_cast; norm_num)
-  have hψ := psi_aeval_eq E (B₂ := 88) (B₄ := -1000) (B₆ := -44000)
+  have hψ := psi_aeval_eq E (μ := μ) (B₂ := 88) (B₄ := -1000) (B₆ := -44000)
     (by rw [hc₄]; norm_num) (by rw [hc₆]; norm_num)
   have hψ' : aeval (C μ * X + C ((88 * μ - E.b₂) / 12)) (psi E) =
       C (4 * μ ^ 3) * ((X + C 22) * (X ^ 2 - C 500)) := by
@@ -147,7 +147,7 @@ theorem isArithmetic_punctured_six (E : WeierstrassCurve k) [E.IsElliptic]
   obtain ⟨μ, hμ, hc₄, hc₆⟩ := exists_c_eq E (C₄ := 18688) (C₆ := 2437120) hj
     (by push_cast; norm_num) (by norm_num) (by norm_num) (by push_cast; norm_num)
     (by push_cast; norm_num)
-  have hψ := psi_aeval_eq E (B₂ := 80) (B₄ := -512) (B₆ := -20480)
+  have hψ := psi_aeval_eq E (μ := μ) (B₂ := 80) (B₄ := -512) (B₆ := -20480)
     (by rw [hc₄]; norm_num) (by rw [hc₆]; norm_num)
   have hψ' : aeval (C μ * X + C ((80 * μ - E.b₂) / 12)) (psi E) =
       C (4 * μ ^ 3) * ((X + C 20) * (X ^ 2 - C 256)) := by
