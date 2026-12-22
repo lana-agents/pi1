@@ -62,6 +62,7 @@ public import Pi1.Orbicurve.Lefschetz
 public import Pi1.Orbicurve.LefschetzMain
 public import Pi1.Orbicurve.LevelFive
 public import Pi1.Orbicurve.LevelSix
+public import Pi1.Orbicurve.LevelTwo
 public import Pi1.Orbicurve.LineMaps
 public import Pi1.Orbicurve.Morphisms
 public import Pi1.Orbicurve.Pullback
