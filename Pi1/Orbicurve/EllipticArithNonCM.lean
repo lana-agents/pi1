@@ -57,6 +57,7 @@ lemma psi_aeval_eq (E : WeierstrassCurve k) [E.IsElliptic] {B₂ B₄ B₆ μ : 
   simp only [WeierstrassCurve.c₄, WeierstrassCurve.c₆] at hc₄ hc₆
   linear_combination (-(B₂ * μ / 144 + μ * x / 12)) * hc₄ + (-1 / 216) * hc₆
 
+omit [CharZero k] in
 /-- **Curves with the same `j ≠ 0, 1728` have proportional `c₄³` and `c₆²`**: if `j(E) = j₀` and
 `C₄³ (j₀ − 1728) = j₀ C₆²`, then `c₄(E) = C₄ μ²` and `c₆(E) = C₆ μ³` for some `μ ≠ 0`. -/
 lemma exists_c_eq (E : WeierstrassCurve k) [E.IsElliptic] {j₀ C₄ C₆ : k} (hj : E.j = j₀)
