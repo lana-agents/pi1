@@ -85,6 +85,7 @@ lemma cop_16_2 : IsCoprime (L16 k) (L2 k) :=
 lemma cop_4_32 : IsCoprime (L4 k) (L32 k) :=
   isCoprime_of_forall_eval (a := C (1 / 36)) (b := C (-1 / 36)) fun x => by simp; ring
 
+omit [CharZero k] in
 lemma mem_G_iff {w : Ideal k[T;T⁻¹]} [hw : w.IsPrime] :
     toLaurent (G k) ∈ w ↔ toLaurent (L4 k) ∈ w ∨ toLaurent (L16 k) ∈ w := by
   rw [G_eq, map_mul]
@@ -161,7 +162,8 @@ noncomputable def phi : Hom (Z (k := k)) (Y3p (k := k)) :=
       rw [if_pos (mem_G_iff.2 (Or.inl h4)), ordAt_toLaurent_pow sep_L4.ne_zero,
         ordAt_toLaurent_of_separable hw0 sep_L4, if_pos h4])
     (fun w hw hw0 hA h => by
-      have h4 : toLaurent (L4 k) ∉ w := fun h4 => hA (by rw [map_pow]; exact Ideal.pow_mem_of_mem w h4 3 (by norm_num))
+      have h4 : toLaurent (L4 k) ∉ w := fun h4 => hA (by
+        rw [map_pow]; exact Ideal.pow_mem_of_mem w h4 3 (by norm_num))
       rw [ordAt_toLaurent_mul (pow_ne_zero _ sep_L2.ne_zero) sep_L16.ne_zero,
         ordAt_toLaurent_pow sep_L2.ne_zero, ordAt_toLaurent_of_separable hw0 sep_L2,
         ordAt_toLaurent_of_separable hw0 sep_L16]
@@ -218,7 +220,8 @@ noncomputable def psi : Hom (Z (k := k)) (Y3p (k := k)) :=
       rw [if_pos (mem_G_iff.2 (Or.inr h16)), ordAt_toLaurent_pow sep_L16.ne_zero,
         ordAt_toLaurent_of_separable hw0 sep_L16, if_pos h16])
     (fun w hw hw0 hA h => by
-      have h16 : toLaurent (L16 k) ∉ w := fun h16 => hA (by rw [map_pow]; exact Ideal.pow_mem_of_mem w h16 3 (by norm_num))
+      have h16 : toLaurent (L16 k) ∉ w := fun h16 => hA (by
+        rw [map_pow]; exact Ideal.pow_mem_of_mem w h16 3 (by norm_num))
       rw [ordAt_toLaurent_mul (pow_ne_zero _ sep_L32.ne_zero) sep_L4.ne_zero,
         ordAt_toLaurent_pow sep_L32.ne_zero, ordAt_toLaurent_of_separable hw0 sep_L32,
         ordAt_toLaurent_of_separable hw0 sep_L4]
