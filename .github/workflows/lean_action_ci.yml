@@ -21,6 +21,21 @@ jobs:
           # Fail the build on any warning (owner decision 2026-10-09).
           build-args: "--wfail"
 
+      # Hand the build outputs to the `lake-cache-*` jobs below (default branch, manual runs and
+      # pull requests only; other pushed branches get CI through their pull request).
+      - name: Archive the build outputs
+        if: github.ref == 'refs/heads/master' || github.event_name != 'push'
+        run: tar -cf "$RUNNER_TEMP/lake-build.tar" .lake/build
+
+      - name: Upload the build outputs
+        if: github.ref == 'refs/heads/master' || github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lake-build
+          path: ${{ runner.temp }}/lake-build.tar
+          retention-days: 1
+          compression-level: 0
+
       #- name: Cache documentation
       #  uses: actions/cache@v4
       #  with:
@@ -39,3 +54,179 @@ jobs:
       #- name: Deploy to GitHub Pages
       #  id: deployment
       #  uses: actions/deploy-pages@v4
+
+  # Every `.lean` file must be imported by `Pi1.lean`; the same check as in
+  # `.orchestra/validation.sh`.
+  import-order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Installs elan and fetches the Mathlib cache (for `lake exe mk_all`); does not build.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+
+      - name: Check that every file is imported
+        run: scripts/check_root_imports.sh Pi1
+
+  # The downloadable build cache for agents (scripts/fetch-lake-cache.sh): after a successful
+  # build of master, `lake-cache-publish` packs the build outputs (pi1 itself; all other
+  # packages are provided by `lake exe cache get`) and publishes them as the release
+  # `lake-cache-<key>`; `lake-cache-verify` then fetches that release on a fresh runner. On
+  # pull requests that touch the cache machinery, `lake-cache-dry-run` packs the build of the
+  # pull request without uploading and tests the fetch script on the result, and
+  # `lake-cache-verify` tests the fetch script against the newest existing release.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lake-cache: ${{ steps.filter.outputs.lake-cache }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Does the change touch the build cache machinery?
+        id: filter
+        # For pull requests the checkout is the merge commit; its first parent is the base.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] \
+            || git diff --name-only HEAD^1 HEAD \
+              | grep -qE '^(\.github/workflows/|scripts/(lake-cache-|fetch-lake-cache)|lake-manifest\.json$|lean-toolchain$|lakefile\.toml$)'; then
+            echo lake-cache=true >> "$GITHUB_OUTPUT"
+          else
+            echo lake-cache=false >> "$GITHUB_OUTPUT"
+          fi
+
+  lake-cache-dry-run:
+    needs: [build, changes]
+    if: github.event_name == 'pull_request' && needs.changes.outputs.lake-cache == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lake-build
+
+      - name: Extract the build of this pull request
+        run: tar -xf lake-build.tar && rm lake-build.tar
+
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+
+      - name: Pack the release assets (dry run)
+        run: |
+          time scripts/lake-cache-pack.sh "$RUNNER_TEMP/lake-cache"
+          ls -l "$RUNNER_TEMP/lake-cache"
+          cat "$RUNNER_TEMP/lake-cache/lake-cache-manifest.txt"
+          du -sh .lake/build
+          df -h .
+
+      - name: Publish (dry run, prints the gh commands)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/lake-cache-publish.sh --dry-run "$RUNNER_TEMP/lake-cache"
+
+      # Simulate an agent: a fresh checkout without any build outputs.
+      - name: Remove the build
+        run: rm -rf .lake
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: fresh
+
+      - name: Fetch script on a fresh checkout (local assets)
+        working-directory: fresh
+        env:
+          LAKE_CACHE_LOCAL: ${{ runner.temp }}/lake-cache
+        run: |
+          time scripts/fetch-lake-cache.sh --strict
+          echo "second run (idempotent):"
+          time scripts/fetch-lake-cache.sh --strict
+
+  lake-cache-publish:
+    needs: build
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # Only this job may write (create releases and upload assets).
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lake-build
+
+      - name: Extract the build of this commit
+        run: tar -xf lake-build.tar && rm lake-build.tar
+
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+
+      - name: Check that the build is complete
+        run: lake build --no-build
+
+      - name: Pack the release assets
+        run: |
+          time scripts/lake-cache-pack.sh "$RUNNER_TEMP/lake-cache"
+          ls -l "$RUNNER_TEMP/lake-cache"
+          cat "$RUNNER_TEMP/lake-cache/lake-cache-manifest.txt"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/lake-cache-publish.sh "$RUNNER_TEMP/lake-cache"
+
+  lake-cache-verify:
+    needs: [changes, lake-cache-publish]
+    if: >-
+      !cancelled() && (needs.lake-cache-publish.result == 'success'
+      || (github.event_name == 'pull_request' && needs.changes.outputs.lake-cache == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Installs elan only; the fetch script runs `lake exe cache get` itself.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+
+      # After publishing on master everything must be up to date. On a pull request with a
+      # release for its key, only modules of pi1 it changed may be stale; without one, the
+      # fallback to the newest release is only reported.
+      - name: Fetch the published cache
+        run: |
+          key="$(scripts/lake-cache-key.sh)"
+          if curl -fsSL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/lake-cache-$key/lake-cache-manifest.txt"; then
+            if [ "$GITHUB_EVENT_NAME" = pull_request ]; then mode=--deps-strict; else mode=--strict; fi
+          elif curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              | grep -q '"tag_name": *"lake-cache-'; then
+            mode=
+          else
+            echo "::notice::there is no lake-cache release yet; nothing to verify"
+            exit 0
+          fi
+          time scripts/fetch-lake-cache.sh $mode
