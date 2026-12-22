@@ -44,7 +44,8 @@ sources:
     relationship: "background"
     note: >-
       Affine orbicurves, k-cores and the statements CanLift27 / CanLift27Arith of Prop. 2.7 are
-      formalized as definitions and statements; Prop. 2.7 itself is not proved here.
+      formalized as definitions and statements. The arithmetic case CanLift27Arith (all four
+      exceptional j-invariants) is proved; CanLift27 is not proved here.
     author_endorsement: "not-contacted"
 
 related_formalizations:
@@ -71,8 +72,9 @@ status:
     étale fundamental group of affine orbifolds and its Galois-theoretic description (SGA 1
     V.8.2), smoothness of Dedekind domains of finite type over a perfect field, and affine
     orbicurves with cores and ramification, proved from Lean's three standard axioms. The
-    statements CanLift27 and CanLift27Arith are definitions (propositions), not theorems; only
-    their reduction to ℂ is proved.
+    statements CanLift27 and CanLift27Arith are definitions (propositions), not theorems; for
+    CanLift27 only its reduction to ℂ is proved; CanLift27Arith is proved, by explicit Hecke
+    correspondences on Y₀(2), Y₀(5) and Y₀(6).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -164,5 +166,14 @@ alignment:
       module: "Pi1/Orbicurve/Elliptic.lean"
       status: "stated"
       note: "Statement only; AffOrbicurve.canLift27_of_complex reduces it to ℂ."
+    - source: "Stabilizers of the punctured hemi-elliptic orbicurve (E ∖ {0}) / {±1}: order 2 exactly over the x-coordinates of E[2] ∖ {0}"
+      lean: "AffOrbicurve.hemi_mult_eq"
+      module: "Pi1/Orbicurve/EllipticRamification.lean"
+      status: "proved"
+    - source: "Mochizuki, The absolute anabelian geometry of canonical curves, Proposition 2.7 (arithmetic case: for the four exceptional j, E ∖ {0} has no k-core)"
+      lean: "AffOrbicurve.canLift27Arith"
+      module: "Pi1/Orbicurve/EllipticArithCM.lean"
+      status: "proved"
+      note: "Non-CM half AffOrbicurve.canLift27ArithNonCM: (E ∖ {0}) / {±1} ≅ Y₀(5)/w₅ resp. Y₀(6)⁺; CM half AffOrbicurve.canLift27ArithCM: finite étale maps to Y(1) resp. Y₀(2)⁺. All targets are k-arithmetic by Hecke pairs."
 
 acknowledgements: "Built on Mathlib (Apache-2.0)."

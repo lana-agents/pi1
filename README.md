@@ -60,9 +60,26 @@ listed is proved without `sorry`.
   anabelian geometry of canonical curves* ([CanLift]) §2.
 * Once-punctured elliptic curves `AffOrbicurve.punctured E` and their `±1`-quotients
   `AffOrbicurve.hemi E`, and the statements `CanLift27` and `CanLift27Arith` of [CanLift]
-  Prop. 2.7 (`Elliptic.lean`). They are **statements only** in this repository.
+  Prop. 2.7 (`Elliptic.lean`). `CanLift27` is a **statement only** in this repository.
+  `CanLift27Arith` (for the four exceptional `j`, `E ∖ {0}` has no `k`-core) is **proved**:
+  `AffOrbicurve.canLift27Arith` (`EllipticArithCM.lean`), from `canLift27ArithNonCM`
+  (`EllipticArithNonCM.lean`) and `canLift27ArithCM`. The proof is algebraic and explicit.
+  `(E ∖ {0}) / {±1}` is identified with an orbicurve on the line (`hemi_mult_eq`, `hemiIso`) and
+  related by finite étale morphisms to modular orbicurves modelled on `𝔾_m` and `𝔸¹`
+  (`LaurentLine.lean`, `PuncturedLine.lean`, `LineMaps.lean`): `Y₀(5) / w₅` for
+  `j = 2¹⁴·31³/5³`, `Y₀(6)⁺` for `j = 2²·73³/3⁴` (`LevelFive.lean`, `LevelSix.lean`), and maps to
+  `Y(1)` for `j = 0` and to `Y₀(2)⁺` for `j = 1728` (`LevelTwo.lean`). These are `k`-arithmetic by
+  the Hecke criterion `AffOrbicurve.isArithmetic_of_hecke` (`Hecke.lean`) for the pairs
+  `j(τ), j(Nτ)` (`N = 2, 5`) and the degeneracy maps `Y₀(6)/w₃ ⇉ Y₀(3)⁺`. Arithmeticity is
+  invariant under finite étale morphisms (`AffOrbicurve.isArithmetic_iff_of_hom`,
+  `CoreTransfer.lean`, via pullbacks) and passes from `(E ∖ {0}) / {±1}` to `E ∖ {0}`
+  (`HemiArith.lean`).
   `AffOrbicurve.canLift27_of_complex` (Lefschetz principle) proves `CanLift27` over every field of
   characteristic `0` from the statement over `ℂ`.
+* The stabilizers of `AffOrbicurve.hemi E`: the stabilizer order at a closed point `v` of the
+  `x`-line is `2` if `v` divides the 2-torsion polynomial `ψ` and `1` otherwise, i.e.
+  `E ∖ {0} → 𝔸¹` ramifies exactly over the images of `E[2] ∖ {0}`
+  (`AffOrbicurve.hemi_mult_eq`, `EllipticRamification.lean`).
 * Galois-theoretic fundamental groups `GaloisPi1.pi1` (`GaloisPi1.lean`), inertia groups of
   valuation subrings and their surjectivity in towers (`ValuationInertia.lean`).
 * Étaleness via inertia (`AffOrbicurve.etale_iff_inertia`), cyclicity of tame inertia
