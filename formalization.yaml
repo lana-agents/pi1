@@ -44,7 +44,8 @@ sources:
     relationship: "background"
     note: >-
       Affine orbicurves, k-cores and the statements CanLift27 / CanLift27Arith of Prop. 2.7 are
-      formalized as definitions and statements; Prop. 2.7 itself is not proved here.
+      formalized as definitions and statements. The arithmetic case for the two non-CM exceptional
+      j-invariants (CanLift27ArithNonCM) is proved; CanLift27, CanLift27ArithCM are not proved here.
     author_endorsement: "not-contacted"
 
 related_formalizations:
@@ -71,8 +72,9 @@ status:
     étale fundamental group of affine orbifolds and its Galois-theoretic description (SGA 1
     V.8.2), smoothness of Dedekind domains of finite type over a perfect field, and affine
     orbicurves with cores and ramification, proved from Lean's three standard axioms. The
-    statements CanLift27 and CanLift27Arith are definitions (propositions), not theorems; only
-    their reduction to ℂ is proved.
+    statements CanLift27 and CanLift27Arith are definitions (propositions), not theorems; for
+    CanLift27 only its reduction to ℂ is proved, and of CanLift27Arith the non-CM half
+    (CanLift27ArithNonCM) is proved, by explicit Hecke correspondences on Y₀(5) and Y₀(6).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -168,5 +170,10 @@ alignment:
       lean: "AffOrbicurve.hemi_mult_eq"
       module: "Pi1/Orbicurve/EllipticRamification.lean"
       status: "proved"
+    - source: "Mochizuki, The absolute anabelian geometry of canonical curves, Proposition 2.7 (arithmetic case, j = 2¹⁴·31³/5³ and 2²·73³/3⁴)"
+      lean: "AffOrbicurve.canLift27ArithNonCM"
+      module: "Pi1/Orbicurve/EllipticArithNonCM.lean"
+      status: "proved"
+      note: "(E ∖ {0}) / {±1} is identified with Y₀(5)/w₅ resp. Y₀(6)⁺, which are k-arithmetic by a Hecke pair. The CM half CanLift27ArithCM (j = 0, 1728) is not proved."
 
 acknowledgements: "Built on Mathlib (Apache-2.0)."
