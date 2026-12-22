@@ -82,9 +82,9 @@ lemma exists_c_eq (E : WeierstrassCurve k) [E.IsElliptic] {j₀ C₄ C₆ : k} (
     linear_combination this
   refine ⟨E.c₆ * C₄ / (E.c₄ * C₆), div_ne_zero (mul_ne_zero hc₆ hC₄) (mul_ne_zero hc₄ hC₆), ?_, ?_⟩
   · field_simp
-    linear_combination (-(E.c₄ + 1)) * key
+    linear_combination -key
   · field_simp
-    linear_combination (-(1 + E.c₆)) * key
+    linear_combination -key
 
 /-- **`(E ∖ {0}) / {±1}` as an orbicurve on the line**: an affine change of variable
 `x ↦ μx + β` carrying `ψ_E` to a multiple of `P₁ P₂` identifies `(E ∖ {0}) / {±1}` with
@@ -139,7 +139,7 @@ theorem isArithmetic_punctured_five (E : WeierstrassCurve k) [E.IsElliptic]
     LevelFive.isArithmetic_hemi5 (k := k) (by
       obtain ⟨C, hC⟩ := hC
       exact ⟨C, hC.congr_left (hemiIso E (X_add_C_ne_zero 22) LevelFive.sep_X2_sub.ne_zero hμ
-        (mul_ne_zero four_ne_zero (pow_ne_zero 3 hμ)) hψ')⟩)
+        (mul_ne_zero (by norm_num) (pow_ne_zero 3 hμ)) hψ')⟩)
 
 /-- For `j(E) = 2²·73³/3⁴`, `E ∖ {0}` is `k`-arithmetic. -/
 theorem isArithmetic_punctured_six (E : WeierstrassCurve k) [E.IsElliptic]
@@ -158,7 +158,7 @@ theorem isArithmetic_punctured_six (E : WeierstrassCurve k) [E.IsElliptic]
     LevelSix.isArithmetic_hemi6 (k := k) (by
       obtain ⟨C, hC⟩ := hC
       exact ⟨C, hC.congr_left (hemiIso E (X_add_C_ne_zero 20) LevelSix.sep_X2_sub.ne_zero hμ
-        (mul_ne_zero four_ne_zero (pow_ne_zero 3 hμ)) hψ')⟩)
+        (mul_ne_zero (by norm_num) (pow_ne_zero 3 hμ)) hψ')⟩)
 
 /-- **[CanLift], Proposition 2.7, arithmetic case without complex multiplication.** -/
 theorem canLift27ArithNonCM : CanLift27ArithNonCM.{u} := by
