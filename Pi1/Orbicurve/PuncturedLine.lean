@@ -362,8 +362,8 @@ lemma ordAt_toLaurent_of_separable {w : Ideal k[T;T⁻¹]} [hw : w.IsPrime] (hw0
   · exact ordAt_eq_zero hw0 h
 
 /-- If `φ⁻¹(w) = (p)` and `p` divides a separable `P`, then `ord_w (φ p) = ord_w (φ P)`. -/
-lemma ordAt_aeval_eq_of_mem {J : k[T;T⁻¹]}
-    (hinj : Function.Injective (aeval J : k[X] →ₐ[k] k[T;T⁻¹])) {w : Ideal k[T;T⁻¹]}
+lemma ordAt_aeval_eq_of_mem {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra k R] {J : R}
+    (hinj : Function.Injective (aeval J : k[X] →ₐ[k] R)) {w : Ideal R}
     [hw : w.IsPrime] (hw0 : w ≠ ⊥) {p : k[X]} (hp : w.comap (aeval J) = Ideal.span {p})
     {P : k[X]} (hP : P ∈ Ideal.span {p}) (hPs : P.Separable) :
     ordAt w (aeval J p) = ordAt w (aeval J P) := by
@@ -376,7 +376,7 @@ lemma ordAt_aeval_eq_of_mem {J : k[T;T⁻¹]}
     have hrp : r ∈ Ideal.span {p} := by rw [← hp, Ideal.mem_comap]; exact hr
     obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton.1 hrp
     have hu : IsUnit p := hPs.squarefree p ⟨s, by ring⟩
-    have : w.comap (aeval J : k[X] →ₐ[k] k[T;T⁻¹]) = ⊤ := by
+    have : w.comap (aeval J : k[X] →ₐ[k] R) = ⊤ := by
       rw [hp, Ideal.span_singleton_eq_top]; exact hu
     exact (Ideal.comap_ne_top _ hw.ne_top) this
   rw [map_mul, ordAt_mul w ((map_ne_zero_iff _ hinj).2 hp0) ((map_ne_zero_iff _ hinj).2 hr0),
